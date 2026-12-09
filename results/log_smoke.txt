@@ -1,0 +1,25 @@
+Loading configuration file /private/tmp/claude-501/-Users-akshayk-PycharmProjects/583bee5f-a834-4c64-885e-85bd8e8d95c6/scratchpad/smoke.yaml
+Loading pretrained model
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 4291.73it/s]
+Loading datasets
+Training
+Trainable parameters: 0.772% (32.465M/4205.750M)
+Starting training..., iters: 20
+Calculating loss...:   0%|          | 0/4 [00:00<?, ?it/s]Calculating loss...:  25%|██▌       | 1/4 [00:01<00:03,  1.10s/it]Calculating loss...:  50%|█████     | 2/4 [00:02<00:02,  1.03s/it]Calculating loss...:  75%|███████▌  | 3/4 [00:03<00:01,  1.11s/it]Calculating loss...: 100%|██████████| 4/4 [00:04<00:00,  1.15s/it]Calculating loss...: 100%|██████████| 4/4 [00:04<00:00,  1.12s/it]
+Iter 1: Val loss 1.583, Val took 4.499s
+Iter 2: Train loss 1.504, Learning Rate 1.000e-06, It/sec 0.054, Tokens/sec 8.532, Trained Tokens 318, Peak mem 16.084 GB
+Iter 4: Train loss 1.309, Learning Rate 5.050e-05, It/sec 0.061, Tokens/sec 8.234, Trained Tokens 590, Peak mem 16.084 GB
+Iter 6: Train loss 1.129, Learning Rate 1.000e-04, It/sec 0.048, Tokens/sec 8.595, Trained Tokens 945, Peak mem 16.296 GB
+Iter 8: Train loss 1.147, Learning Rate 1.000e-04, It/sec 0.063, Tokens/sec 10.490, Trained Tokens 1276, Peak mem 16.296 GB
+Calculating loss...:   0%|          | 0/4 [00:00<?, ?it/s]Calculating loss...:  25%|██▌       | 1/4 [00:01<00:03,  1.33s/it]Calculating loss...:  50%|█████     | 2/4 [00:02<00:02,  1.30s/it]Calculating loss...:  75%|███████▌  | 3/4 [00:04<00:01,  1.41s/it]Calculating loss...: 100%|██████████| 4/4 [00:05<00:00,  1.37s/it]Calculating loss...: 100%|██████████| 4/4 [00:05<00:00,  1.36s/it]
+Iter 10: Val loss 0.426, Val took 5.463s
+Iter 10: Train loss 0.630, Learning Rate 9.758e-05, It/sec 0.084, Tokens/sec 9.964, Trained Tokens 1513, Peak mem 16.296 GB
+Iter 12: Train loss 0.496, Learning Rate 9.055e-05, It/sec 0.078, Tokens/sec 11.089, Trained Tokens 1798, Peak mem 16.296 GB
+Iter 14: Train loss 0.634, Learning Rate 7.960e-05, It/sec 0.078, Tokens/sec 12.065, Trained Tokens 2107, Peak mem 16.296 GB
+Iter 16: Train loss 0.289, Learning Rate 6.580e-05, It/sec 0.069, Tokens/sec 7.488, Trained Tokens 2324, Peak mem 16.296 GB
+Iter 18: Train loss 0.144, Learning Rate 5.050e-05, It/sec 0.079, Tokens/sec 9.640, Trained Tokens 2567, Peak mem 16.296 GB
+Calculating loss...:   0%|          | 0/4 [00:00<?, ?it/s]Calculating loss...:  25%|██▌       | 1/4 [00:01<00:05,  1.74s/it]Calculating loss...:  50%|█████     | 2/4 [00:03<00:03,  1.81s/it]Calculating loss...:  75%|███████▌  | 3/4 [00:04<00:01,  1.62s/it]Calculating loss...: 100%|██████████| 4/4 [00:06<00:00,  1.58s/it]Calculating loss...: 100%|██████████| 4/4 [00:06<00:00,  1.63s/it]
+Iter 20: Val loss 0.593, Val took 6.518s
+Iter 20: Train loss 0.208, Learning Rate 3.520e-05, It/sec 0.090, Tokens/sec 8.007, Trained Tokens 2745, Peak mem 16.296 GB
+Iter 20: Saved adapter weights to adapters/smoke/adapters.safetensors and adapters/smoke/0000020_adapters.safetensors.
+Saved final weights to adapters/smoke/adapters.safetensors.

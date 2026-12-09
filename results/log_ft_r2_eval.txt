@@ -1,0 +1,21 @@
+[memcap] physical 24.0 GB | MLX memory limit 22.8 -> 18.0 GB | cache limit 2.0 GB | headroom for macOS 6.0 GB
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 2213.82it/s]
+[load] mlx-community/Qwen3.5-4B-8bit+adapters/schema_internalized_r2 in 2s
+    test_iid/none 25/180 (0.33 it/s)
+    test_iid/none 50/180 (0.37 it/s)
+    test_iid/none 75/180 (0.37 it/s)
+    test_iid/none 100/180 (0.32 it/s)
+    test_iid/none 125/180 (0.33 it/s)
+    test_iid/none 150/180 (0.32 it/s)
+    test_iid/none 175/180 (0.32 it/s)
+[done] ft_r2|test_iid|none|loop0  EM=0.9462 abstain=1.0 balanced=0.9611 ptok=70.9 (564.7s)
+    test_para/none 25/179 (0.29 it/s)
+    test_para/none 50/179 (0.32 it/s)
+    test_para/none 75/179 (0.30 it/s)
+    test_para/none 100/179 (0.30 it/s)
+    test_para/none 125/179 (0.31 it/s)
+    test_para/none 150/179 (0.31 it/s)
+    test_para/none 175/179 (0.31 it/s)
+[done] ft_r2|test_para|none|loop0  EM=0.6972 abstain=1.0 balanced=0.7598 ptok=73.4 (580.0s)
+[write] /Users/akshayk/PycharmProjects/HarnessFT/results/summary_ft_r2.json
+[memcap] eval:ft_r2: peak 4.72 GB active, 4.28 GB live, 0.07 GB cached

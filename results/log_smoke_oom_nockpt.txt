@@ -1,0 +1,39 @@
+Loading configuration file /Users/akshayk/.claude/jobs/a6189a3e/tmp/smoke.yaml
+Loading pretrained model
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 6370.45it/s]
+Loading datasets
+Training
+Trainable parameters: 0.772% (32.465M/4205.750M)
+Starting training..., iters: 20
+Python(46558) MallocStackLogging: can't turn off malloc stack logging because it was not enabled.
+Calculating loss...:   0%|          | 0/4 [00:00<?, ?it/s]Calculating loss...:  25%|██▌       | 1/4 [00:01<00:03,  1.16s/it]Calculating loss...:  50%|█████     | 2/4 [00:02<00:02,  1.05s/it]Calculating loss...:  75%|███████▌  | 3/4 [00:03<00:01,  1.12s/it]Calculating loss...: 100%|██████████| 4/4 [00:04<00:00,  1.16s/it]Calculating loss...: 100%|██████████| 4/4 [00:04<00:00,  1.14s/it]
+Iter 1: Val loss 1.583, Val took 4.585s
+Traceback (most recent call last):
+  File [35m"<frozen runpy>"[0m, line [35m198[0m, in [35m_run_module_as_main[0m
+  File [35m"<frozen runpy>"[0m, line [35m88[0m, in [35m_run_code[0m
+  File [35m"/Users/akshayk/PycharmProjects/HarnessFT/.venv/lib/python3.13/site-packages/mlx_lm/__main__.py"[0m, line [35m6[0m, in [35m<module>[0m
+    [31mcli.main[0m[1;31m()[0m
+    [31m~~~~~~~~[0m[1;31m^^[0m
+  File [35m"/Users/akshayk/PycharmProjects/HarnessFT/.venv/lib/python3.13/site-packages/mlx_lm/cli.py"[0m, line [35m40[0m, in [35mmain[0m
+    [31msubmodule.main[0m[1;31m()[0m
+    [31m~~~~~~~~~~~~~~[0m[1;31m^^[0m
+  File [35m"/Users/akshayk/PycharmProjects/HarnessFT/.venv/lib/python3.13/site-packages/mlx_lm/lora.py"[0m, line [35m369[0m, in [35mmain[0m
+    [31mrun[0m[1;31m(types.SimpleNamespace(**args))[0m
+    [31m~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  File [35m"/Users/akshayk/PycharmProjects/HarnessFT/.venv/lib/python3.13/site-packages/mlx_lm/lora.py"[0m, line [35m341[0m, in [35mrun[0m
+    [31mtrain_model[0m[1;31m(args, model, train_set, valid_set, training_callback)[0m
+    [31m~~~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  File [35m"/Users/akshayk/PycharmProjects/HarnessFT/.venv/lib/python3.13/site-packages/mlx_lm/lora.py"[0m, line [35m295[0m, in [35mtrain_model[0m
+    [31mtrain[0m[1;31m([0m
+    [31m~~~~~[0m[1;31m^[0m
+        [1;31mmodel=model,[0m
+        [1;31m^^^^^^^^^^^^[0m
+    ...<4 lines>...
+        [1;31mtraining_callback=training_callback,[0m
+        [1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+    [1;31m)[0m
+    [1;31m^[0m
+  File [35m"/Users/akshayk/PycharmProjects/HarnessFT/.venv/lib/python3.13/site-packages/mlx_lm/tuner/trainer.py"[0m, line [35m328[0m, in [35mtrain[0m
+    [31mmx.eval[0m[1;31m(state, losses, n_tokens, grad_accum)[0m
+    [31m~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[1;35mRuntimeError[0m: [35m[METAL] Command buffer execution failed: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory).[0m

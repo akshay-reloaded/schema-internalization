@@ -1,0 +1,6 @@
+[11:02:06] queued
+[11:03:06] running
+[11:14:11] compressing
+[11:15:12] uploading
+[11:18:13] completed
+[done] output model: akshaykalangad_f4d5/Qwen3.5-4B-schema-internalized-r3-8ec5c3e5

@@ -1,0 +1,4 @@
+[10:16:12] queued
+[10:17:13] running
+[10:24:16] cancelled
+[done] output model: akshaykalangad_f4d5/Qwen3.5-4B-schema-internalized-r3-53330ddb

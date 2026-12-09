@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the paper below."
+title: "HarnessFT: Schema Internalization experiments"
+authors:
+  - given-names: Akshay
+    family-names: Kalangade
+    affiliation: Independent Researcher
+    # add once registered:  orcid: "https://orcid.org/0000-0000-0000-0000"
+repository-code: "https://github.com/akshay-reloaded/schema-internalization"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Schema Internalization: Moving Tool Definitions from the Prompt into the Weights"
+  authors:
+    - given-names: Akshay
+      family-names: Kalangade
+      affiliation: Independent Researcher
+  year: 2026
+  # add after arXiv assigns an identifier:
+  # identifiers:
+  #   - type: other
+  #     value: "arXiv:XXXX.XXXXX"
+  # url: "https://arxiv.org/abs/XXXX.XXXXX"
+keywords:
+  - schema internalization
+  - tool use
+  - function calling
+  - LoRA
+  - context distillation

@@ -1,0 +1,90 @@
+# LoRA configuration for schema internalization.
+#
+# Design notes:
+#  - LoRA is applied to every decoder layer, and (via mlx-lm's auto-discovery of
+#    Linear modules) to the MLP projections as well as attention. This is
+#    deliberate: moving a tool schema into weights is a knowledge-injection
+#    task, and factual knowledge in transformer LMs concentrates in MLP blocks.
+#    Restricting LoRA to attention projections consistently underfits the
+#    enum vocabularies.
+#  - mask_prompt: true so loss is taken only on assistant turns. Without it the
+#    model is also trained to predict the user's request, which wastes capacity
+#    and biases it toward emitting user-like text.
+#  - The corpus emits two supervised records per agentic trace (tool call, then
+#    result verbalisation), because mask_prompt supervises only the final
+#    message of each record.
+#  - The base is the 8-bit MLX conversion (QLoRA), not bf16. A bf16 base OOMs
+#    the 24 GB unified memory on this machine during the optimiser step. Every
+#    condition -- base and fine-tuned alike -- is evaluated on this same 8-bit
+#    base, so the comparison stays internally valid.
+#  - max_seq_length 1024, raised from 512 in round 3. The multi-call traces are
+#    far longer than single-call ones -- 4-call records average 792 tokens and
+#    reach 982, and 8.4% of the corpus now exceeds 512. Truncation removes the
+#    END of a sequence, which under mask_prompt is the only supervised part, so
+#    training at 512 would have silently discarded the multi-call behaviour this
+#    round exists to teach. p95 is 671; 1024 covers the longest record.
+#  - Learning rates are written as 1.0e-4, not 1e-4. PyYAML implements YAML 1.1,
+#    whose float resolver requires a decimal point, so `1e-4` parses as a STRING
+#    and mlx-lm crashes building the schedule before the first batch.
+#  - batch_size 1 with grad_accumulation_steps 4, rather than batch_size 2 with
+#    2. The two are arithmetically identical -- same effective batch of 4, same
+#    2100 optimizer updates, same 8400 records -- but peak memory is dominated
+#    by the per-microbatch activations and logits (vocab is 151k, so a single
+#    [B, 512, 151936] logit tensor is ~600 MB per sequence before the backward
+#    pass copies). Measured on this machine over 60-120 iters, nothing else
+#    running: batch 2 peaks at 15.9 GiB and then dies with a Metal
+#    `kIOGPUCommandBufferCallbackErrorOutOfMemory` around iter 30-40 -- it is
+#    over the edge, not merely close to it. batch 1 peaks at 10.1 GiB and is
+#    stable. Throughput improves as well, because batch 2 sits astride the
+#    GPU's 16.0 GiB recommended working set and thrashes it: 0.189 records/s
+#    at batch 1 vs 0.140 at batch 2.
+#  - grad_checkpoint must stay true even at batch 1: disabling it OOMs during
+#    the first validation pass (see results/log_smoke_oom_nockpt.txt).
+#  - mlx-lm counts `iters` in forward/backward passes, not optimizer updates.
+#    6322 iters x batch_size 1 = one pass over the 6322-record round-3
+#    corpus = 1.00 epoch. Optimizer updates = iters / grad_accum = 1580.
+#    This was 1.90 epochs (8400 iters); cut to 1.00 because train loss falls
+#    from 1.31 to under 0.5 by iter ~80 and is bouncing there well before the
+#    first epoch ends, so the second pass was buying little for ~6 hours of
+#    wall clock. Restore 8400 / 2100 to go back.
+#  - warmup 100 is now ~9% of the 1107-step schedule (it was 4.8% of 2100).
+#    Left as is: that is a normal warmup fraction, and shortening it would
+#    change the early-training dynamics this run is meant to be compared on.
+#  - The cosine schedule is therefore defined over 2100 steps, not 4200: MLX
+#    advances schedulers inside optimizer.update, which grad accumulation calls
+#    once every grad_accumulation_steps. A schedule sized to `iters` would stop
+#    halfway down the curve and never anneal. `warmup` is in the same units.
+
+model: "mlx-community/Qwen3.5-4B-8bit"
+train: true
+data: "data"
+fine_tune_type: lora
+num_layers: 32
+
+batch_size: 1
+iters: 6322
+learning_rate: 1.0e-4
+lr_schedule:
+  name: cosine_decay
+  warmup: 100
+  warmup_init: 1.0e-6
+  arguments: [1.0e-4, 1580, 1.0e-6]
+
+max_seq_length: 1024
+mask_prompt: true
+grad_checkpoint: true
+grad_accumulation_steps: 4
+
+lora_parameters:
+  rank: 16
+  scale: 16.0
+  dropout: 0.05
+
+# Reporting/eval/save cadences are in `iters`, which doubled with batch_size 1,
+# so these double too and the cadence per *record* is unchanged.
+steps_per_report: 50
+steps_per_eval: 400
+val_batches: 25
+save_every: 500
+adapter_path: "adapters/schema_internalized_r3"
+seed: 17

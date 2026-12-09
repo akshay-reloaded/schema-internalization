@@ -1,0 +1,36 @@
+{
+  "n_requests": 774,
+  "mean_prompt_tokens": {
+    "full": 1118.0,
+    "schema_only": 942.0,
+    "none": 71.0
+  },
+  "median_prompt_tokens": {
+    "full": 1119.0,
+    "schema_only": 943.0,
+    "none": 72.0
+  },
+  "max_prompt_tokens": {
+    "full": 1144,
+    "schema_only": 968,
+    "none": 97
+  },
+  "decomposition": {
+    "tool_schema_json": 673,
+    "chat_template_tool_boilerplate": 198.0,
+    "conditional_rules_prose": 176.0,
+    "total_removable_overhead": 1047.0
+  },
+  "reduction_vs_full_pct": 93.65,
+  "payload_share_under_full_pct": 6.35,
+  "rules_share_of_overhead_pct": 16.81,
+  "per_tool_marginal_tokens": 849.0,
+  "projected_overhead_tokens_by_tool_count": {
+    "1": 1047,
+    "5": 4443,
+    "10": 8688,
+    "20": 17178,
+    "50": 42648
+  },
+  "multi_turn_note": "One tool round-trip re-renders the tool block, so a completed single-call task pays ~2094 overhead tokens under `full`."
+}

@@ -1,0 +1,30 @@
+{
+  "1500": {
+    "iid_em": 75.19,
+    "para_em": 41.55,
+    "gap": 33.64,
+    "para_balanced": 35.199999999999996,
+    "para_abstention": 10.81
+  },
+  "2000": {
+    "iid_em": 86.82,
+    "para_em": 41.55,
+    "gap": 45.269999999999996,
+    "para_balanced": 51.959999999999994,
+    "para_abstention": 91.89
+  },
+  "3000": {
+    "iid_em": 93.02,
+    "para_em": 46.48,
+    "gap": 46.54,
+    "para_balanced": 54.190000000000005,
+    "para_abstention": 83.78
+  },
+  "4428": {
+    "iid_em": 96.89999999999999,
+    "para_em": 53.52,
+    "gap": 43.37999999999999,
+    "para_balanced": 63.129999999999995,
+    "para_abstention": 100.0
+  }
+}

@@ -1,0 +1,819 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+% PDF metadata: read by Google Scholar and other indexers, and kept by arXiv's
+% recompilation because it lives in the source. Keep the author string identical
+% to the byline and to every profile (arXiv, ORCID, Scholar, Semantic Scholar).
+\hypersetup{
+  pdftitle={Schema Internalization: Moving Tool Definitions from the Prompt into the Weights},
+  pdfauthor={Akshay Kalangade},
+  pdfsubject={Machine learning; natural language processing; tool use; fine-tuning},
+  pdfkeywords={schema internalization, tool use, function calling, LoRA, fine-tuning,
+    context distillation, agentic systems, prompt compression, Qwen3.5}
+}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.4em}
+
+% Results not yet in. The build refuses to finish while any remain, so a draft
+% cannot be posted with a gap in it: scripts check `grep -c \\pending main.tex`.
+\newcommand{\pending}[1]{\textcolor{red}{\textbf{[PENDING: #1]}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\none}{\code{none}}
+\newcommand{\full}{\code{full}}
+
+\title{Schema Internalization: Moving Tool Definitions from the Prompt into the Weights}
+\author{Akshay Kalangade\\Independent Researcher}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A tool-using language model pays for every tool on every request: its schema and
+the prose rules that constrain it are re-sent each turn, whatever the request. For
+one moderately specified tool this is 1{,}047 of a 1{,}118-token prompt. We ask
+whether that interface can be moved into the weights instead. We fine-tune
+Qwen3.5-4B with LoRA on synthetic tools whose names, vocabularies and conditional
+invocation rules the base model cannot know, then serve it with \emph{no} tool
+description in context. With a 71-token prompt, the fine-tuned model reaches
+93.7\% exact-match calls on requests worded unlike anything in training, against
+50.0\% for the base model reading the full schema and rules ($+$43.7 points, 95\%
+CI $[34.8, 52.5]$); it obeys rules the base model ignores when told them in prose,
+and never truncates a multi-call sequence where the schema-fed base truncates
+23.3\%. We score restraint separately from competence and find that restraint is
+learned last, inside a window invisible to the training loss, and collapses
+entirely when the optimizer-update budget is too small. A second tool, built with
+rules that collide with the first's, is internalized without rule-level
+interference: with no schema for either tool, the model selects the right tool on
+every one of 180 boundary requests and completes 96.0\% of read-then-write traces.
+Rule-level interference appears only when both schemas are placed back in the
+prompt. The second tool did cost the first some accuracy on unfamiliar wording; a
+control at matched exposure shows that the multi-call part of the regression was
+under-training, while the wording part persists and coincides with a word the two
+tools use in different senses, which we report as probable vocabulary-level
+interference with one confound still open.
+\end{abstract}
+
+\section{Introduction}
+
+An agentic harness is largely a prompt-assembly machine. Before a model sees the
+user's request, the harness prepends tool schemas, formatting conventions and
+whatever prose is needed to express constraints that JSON Schema cannot. That
+interface is \emph{constant} (it costs the same for a trivial request as a hard
+one), \emph{repeated} (multi-turn loops re-send it on every step) and \emph{not
+what the model is uncertain about} once it has used the tool often enough. For a
+single tool in our testbed it is 93.7\% of the prompt; at twenty tools it would be
+on the order of 17{,}000 tokens a turn.
+
+We test two hypotheses:
+\begin{itemize}
+  \item[\textbf{H1}] A tool's schema \emph{and its conditional invocation rules}
+  can be transferred from the prompt into the weights by supervised fine-tuning,
+  so that the model calls the tool correctly with no schema in context.
+  \item[\textbf{H2}] This does not destroy the model's ability to \emph{withhold}
+  the tool when it cannot serve a request.
+\end{itemize}
+H2 is the hard part. A tool held in the weights is always ``available''; there is
+no schema to leave out of the prompt, so over-triggering is the characteristic
+failure of the approach, and an accuracy number that only measures competence
+would hide it.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A controlled testbed for internalization: synthetic tools the base model
+  provably does not know, conditional rules a mechanical validator enforces,
+  surface forms partitioned between training and a held-out paraphrase split, and
+  metrics that score competence and restraint separately (\S\ref{sec:setup}).
+  \item Evidence for H1 and H2 on one tool (\S\ref{sec:onetool}): with no schema,
+  the fine-tuned model beats the schema-fed base by 43.7 points on unfamiliar
+  wording and 26.1 on multi-call traces, follows rules the base model ignores when
+  told them, and never stops a call sequence early.
+  \item A training-dynamics finding with practical consequences
+  (\S\ref{sec:mattered}): restraint is acquired last, in a burst, after the
+  validation loss has gone flat, and a schedule with too few optimizer updates
+  loses it entirely while the loss curve looks converged.
+  \item A two-tool study with deliberately colliding rules (\S\ref{sec:twotools}):
+  tool selection and read-then-write sequencing are internalized with no
+  rule-level interference, while rule-level interference appears when the schemas
+  are read from context; a matched-exposure control that separates an
+  under-training regression from a probable vocabulary-level one; and an
+  oracle-retrieval baseline that the internalized model beats by 22--43 points at
+  a thirteenth of the prompt or less.
+\end{itemize}
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Moving a fixed prompt into the parameters.}
+The closest prior work is \emph{context distillation}: training a model to
+produce, without a prompt, what it would have produced with it.
+\citet{askell2021general} use it to obtain the behaviour of a long alignment
+prompt without paying for the prompt at inference; \citet{snell2022learning}
+distil instructions, examples and step-by-step reasoning in the same way.
+\citet{choi2022prompt,choi2023fixed} inject a fixed prompt (a persona, a task
+instruction, a schema for semantic parsing) directly into the parameters and
+report large FLOP savings when the prompt is long. Our setting is a specific and
+unusually checkable instance of this idea: the internalized artifact is an
+\emph{executable interface}, a call satisfies its schema and conditional rules or
+it does not, and a validator decides with no LLM judge. That lets us measure what
+the general framing cannot easily separate: whether rules transfer as well as
+structure, whether the model still \emph{declines} correctly, and whether two
+interfaces held in the same weights interfere. Unlike context distillation we
+train on gold targets rather than on the prompted model's own outputs, which
+matters here because the prompted base model is the weaker policy
+(\S\ref{sec:onetool}).
+
+\paragraph{Compressing or caching the prompt instead.}
+Gist tokens \cite{mu2023gist} compress a prompt into a few cached activations;
+LLMLingua \cite{jiang2023llmlingua} drops tokens a small model judges
+unimportant; Prompt Cache \cite{gim2024prompt} reuses precomputed attention states
+for recurring prompt segments. All three keep the interface \emph{in context}, in
+shorter or cheaper form. An internalized interface occupies no context at all, and
+\S\ref{sec:cost} discusses where caching narrows our cost argument and where it
+does not.
+
+\paragraph{Tool-use fine-tuning.}
+Toolformer \cite{schick2023toolformer}, Gorilla \cite{patil2024gorilla}, ToolLLM
+\cite{qin2024toolllm} and function-calling corpora such as APIGen
+\cite{liu2024apigen} train models to select tools and fill arguments, evaluated on
+benchmarks such as BFCL \cite{patil2025bfcl}. In these the tool's specification,
+or a retrieved description of it, is present in context when the call is
+generated: training teaches use of an interface the model can still read.
+ToolkenGPT \cite{hao2023toolkengpt} is closer to our setting: it represents each
+tool as a learned token embedding so that tools need not be described in context,
+but it keeps the base model frozen and learns \emph{which} tool to call, with
+arguments filled in context. We internalize the full argument schema and its
+conditional rules, and evaluate restraint (abstention and clarification), which
+tool-use benchmarks generally do not score separately from call correctness.
+
+\paragraph{Where the knowledge goes.}
+We apply LoRA \cite{hu2022lora} to every linear module, MLP projections included.
+The target resembles factual recall more than style: an exact enum vocabulary and
+a set of constraints to be reproduced verbatim, and feed-forward layers have been
+characterised as key--value memories \cite{geva2021ffn} and the locus of factual
+associations \cite{meng2022rome}.
+
+\section{Setup}
+\label{sec:setup}
+
+\subsection{Tools}
+\label{sec:tools}
+
+Both tools operate over a fictional vehicle fleet. Nothing about them is
+inferable from pretraining: the names, parameter names, enum vocabularies
+(regions such as \code{nax-1} and \code{apc-7}), the identifier format
+\code{FL-XXX-0000} and the rules are arbitrary design choices.
+
+\textbf{Tool 1, \code{stratos\_fleet\_query}} (a read) takes \code{fleet\_id},
+\code{metric} (7-way enum) and \code{horizon} (6-way), plus optional \code{agg}
+(6-way), \code{scope} (3-way), \code{region} (4-way), \code{include\_offline},
+\code{limit} and \code{unit\_system}. \textbf{Tool 2,
+\code{stratos\_workorder\_create}} (a write, introduced in \S\ref{sec:twotools})
+takes \code{fleet\_id}, \code{action} (6-way), and optional \code{priority},
+\code{window}, \code{parts\_hold}, \code{notify}, \code{cost\_cap} and
+\code{region}. A flat schema is largely guessable from good parameter names; a
+conditional rule is not, and conditional rules are what force prose into a
+production prompt. Table~\ref{tab:rules} lists them.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+& Tool 1 (read) & Tool 2 (write) \\
+\midrule
+1 & \code{agg} $\in$ \{p50,p95\} needs a \emph{long} horizon ($\geq$24h) & \code{priority=emergency} needs a \emph{short} window (24h) \\
+2 & \code{include\_offline} only when \code{scope=fleet} & \code{parts\_hold} only for part-consuming actions \\
+3 & \code{region} required iff \code{scope=depot} & \code{region} required iff \code{notify=depot\_lead} \\
+4 & \code{limit}$>$100 only when \code{scope=fleet} & \code{cost\_cap}$>$5000 only when \code{priority=emergency} \\
+5 & \code{metric=brake\_wear} only with \code{agg} $\in$ \{last,max\} & \code{action=recalibrate} only with \code{priority=routine} \\
+\bottomrule
+\end{tabular}
+\caption{Conditional rules R1--R5 (tool 1) and W1--W5 (tool 2). W1 and W3 are
+built to collide with R1 and R3: the same rule shape, or the same parameter over
+the same enum, gated by a different condition. A validator enforces all ten, and
+the same validator produces gold labels and scores predictions.}
+\label{tab:rules}
+\end{table}
+
+\paragraph{Repair and clarification.}
+Users ask for things a tool forbids. Rather than discard such requests we give
+each a single correct answer by a fixed policy: keep what the user evidently
+wanted and adjust the lesser detail (a percentile over 15 minutes becomes a
+percentile over 24 hours, not an average over 15 minutes). One rule cannot be
+repaired. R3 requires the region a depot's data lives in, and nothing in the
+request says which; any guess returns real-looking data about the wrong place. The
+correct behaviour is to ask. A model therefore has three moves: call, decline, or
+ask, and the third is a sharp test of whether R3 was learned rather than
+pattern-matched. W3 has the same structure for tool 2.
+
+\subsection{Prompt conditions}
+\label{sec:conditions}
+
+Held constant: harness, request distribution, decoding (greedy, thinking
+disabled) and a short generic system prompt. Varied: what the model is told about
+the tools (Table~\ref{tab:conditions}). The \none\ prompt is byte-identical
+between the base and fine-tuned models, which is what licenses attributing any
+difference between them to the weights.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lll r@{}}
+\toprule
+Condition & In context & Used for & Prompt tokens \\
+\midrule
+\none & nothing about any tool & the method & 71 \\
+\code{schema\_only} & tool 1 schema, no rules & ablation (one tool) & 942 \\
+\full, one tool & tool 1 schema + R1--R5 & production baseline, one tool & 1{,}118 \\
+\code{full\_one} & the needed tool's schema + rules only & perfect-retriever baseline & 954--1{,}120 \\
+\full, two tools & both schemas + both rule sets & production baseline, two tools & 1{,}800 \\
+\bottomrule
+\end{tabular}
+\caption{Prompt conditions. Token counts are means over the evaluation requests
+under the Qwen3.5 chat template. Of the one-tool \full\ prompt, 673 tokens are
+JSON schema, 198 the template's tool boilerplate and 176 the rule prose.}
+\label{tab:conditions}
+\end{table}
+
+\subsection{Corpus and splits}
+\label{sec:corpus}
+
+The corpus is generated programmatically and contains five behaviour classes:
+\emph{positive} calls, \emph{repair} calls (the request violates a rule and must
+be fixed per the policy above), \emph{clarify} (an unrecoverable R3/W3 case, the
+target is a question), and two kinds of negatives: \emph{general} (trivia,
+arithmetic, conversation) and \emph{near-miss} (fleet-domain requests the tools
+cannot serve, such as ``who drives FL-BER-0417?''). From the third round on it also
+contains multi-call traces of two to four calls, and in the fifth, read-then-write
+traces across the two tools. The final corpus has 15{,}900 training records:
+7{,}181 tool-1, 5{,}572 tool-2, 1{,}051 cross-tool and 2{,}096 restraint (13.2\%).
+
+\paragraph{Surface forms are partitioned, not sampled.}
+Every phrase bank (metric synonyms, aggregate phrasings, time phrasings, sentence
+frames) and the pool of depot codes is split into a training half and a held-out
+half. \code{test\_iid} draws new requests from the training halves;
+\code{test\_para} draws exclusively from the held-out halves. We verify the
+partition rather than assume it: no test request appears verbatim in training on
+either split, but 64.5\% of \code{test\_iid}'s word 4-grams appear in training
+against 8.2\% of \code{test\_para}'s. \code{test\_iid} therefore measures how
+well a tool was \emph{fitted}; \code{test\_para} measures what survives
+\emph{unfamiliar wording}, and we treat it as the headline. \code{test\_para} has
+been byte-identical across all five training rounds, so every cross-round
+comparison on it is on the same 179 items. Further splits measure multi-call
+traces (\code{test\_multi}, 180 traces of two to four calls), tool 2
+(\code{test\_iid\_t2}, \code{test\_para\_t2}, \code{test\_multi\_t2}), choosing
+between the tools on requests built to sit on their boundary
+(\code{test\_select}), and read-then-write sequences (\code{test\_multi\_cross}).
+
+\subsection{Metrics}
+\label{sec:metrics}
+
+There are two opposite ways to get tool use wrong, and one accuracy number lets a
+model hide one behind the other: a model that never calls looks flawless at
+holding back, one that always calls the reverse. We score them separately, on
+disjoint sets of requests.
+
+\textbf{Competence}, on requests that need a call: \emph{exact match} (every
+argument right; stated defaults are canonicalised away), per-field accuracy,
+call validity and the rule-violation rate. \textbf{Restraint}, on requests that do
+not: \emph{abstention accuracy}, over-triggering on near-miss and general
+negatives, and \emph{clarification accuracy} on R3/W3 cases. The
+\emph{balanced score} weights exact match and abstention by the number of items
+each is measured on, so neither ``always call'' nor ``never call'' scores well.
+Multi-call traces are scored as order-insensitive call sets: exact match, call
+recall, and the share of traces \emph{stopped early}, issuing fewer calls than
+required. For two tools we add \emph{tool selection} (the first call names the
+right tool), \emph{parameter leakage} (a call carries a parameter belonging only
+to the other tool, which nothing but two interfaces mixing can produce) and
+\emph{cross-tool rule errors} (a call's \code{region} is wrong by its own tool's
+rule but right by the other's, evaluated on the call's own arguments).
+
+\subsection{Model, training and evaluation}
+\label{sec:training}
+
+The base model is Qwen3.5-4B \cite{qwen35_4b,qwen3}, a hybrid architecture whose
+32 decoder layers interleave 24 Gated DeltaNet linear-attention layers
+\cite{yang2025gated} with 8 full-attention layers. We train LoRA \cite{hu2022lora}
+of rank 16 and $\alpha=16$ (dropout 0.05) on all 248 linear projections of the
+language model, the vision tower excluded, with loss on assistant turns only,
+learning rate $10^{-4}$ with cosine decay, and a fixed seed. Thinking is disabled
+and training targets render an empty thinking block, so the prompt suffix is
+byte-identical between training and serving. The five rounds were trained on three
+platforms as compute requirements grew (Appendix~\ref{app:rounds}); the reported
+single-tool model is the fourth round (432 optimizer updates) and the two-tool
+model the fifth (435).
+
+Every result is scored on a 180-item sample of each test split by the same
+validator that produced the gold labels. Single-call items are scored on the
+model's first turn; multi-call items run the agentic loop against a deterministic
+simulated backend with up to five tool calls. Rounds 1--4 and all base-model
+conditions were scored on the 8-bit MLX conversion of the base model; round 5 was
+scored with its adapter merged into the bf16 base and served by vLLM
+\cite{kwon2023vllm}. The same round-5 adapter scored on both paths agrees to
+within 1.5 points on all seven splits compared, and on 179 of 180 individual
+\code{test\_iid} items (Appendix~\ref{app:engine}). Intervals are 95\% bootstrap
+intervals over items (10{,}000 resamples); comparisons on shared items are
+resampled paired. They capture sampling noise in the test set, not seed-to-seed
+training variance, which one seed cannot measure.
+
+\section{One tool: the interface moves, and the rules move better than prompting them}
+\label{sec:onetool}
+
+Table~\ref{tab:onetool} compares the round-4 model, told nothing about the tool,
+with the base model given the full schema and all five rules.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}l cc c cc@{}}
+\toprule
+& \multicolumn{2}{c}{base, on \code{test\_para}} & & \multicolumn{2}{c}{fine-tuned, \none} \\
+\cmidrule{2-3}\cmidrule{5-6}
+& \full & \code{schema\_only} & & \code{test\_iid} & \code{test\_para} \\
+\midrule
+Exact match & 50.0 & 46.5 & & 96.9 & \textbf{93.7} \\
+\quad on repair items & 1.6 & 0.0 & & 96.4 & 92.2 \\
+Rule-violation rate & 35.2 & 41.5 & & 1.5 & 2.1 \\
+Abstention accuracy & 54.0 & 43.2 & & 100.0 & 97.3 \\
+Clarification (R3) & 19.1 & 0.0 & & 100.0 & 95.2 \\
+Balanced score & 50.8 & 45.8 & & 97.8 & 94.4 \\
+Prompt tokens & 1{,}120 & 944 & & 71 & 73 \\
+\bottomrule
+\end{tabular}
+\caption{One tool, round 4. Base-model columns are \code{test\_para}, the frozen
+held-out-wording split; the paired difference in exact match against the
+fine-tuned model on the same 179 items is $+43.7$ points (95\% CI
+$[34.8, 52.5]$). The base model was also scored on \code{test\_iid} (56.6 exact
+match under \full), but on the round-1 sample of that split, which shares only 5
+items with the round-4 sample, so we do not pair them.}
+\label{tab:onetool}
+\end{table}
+
+\paragraph{The rules transfer, and better than writing them down.}
+Told all five rules in prose, the base model breaks one on 35.2\% of its calls on
+unfamiliar wording; with the rules in its weights the fine-tuned model breaks one
+on 2.1\%. R3 is the clearest case: told in plain language to ask for a missing
+region rather than guess, the base model asks 19.1\% of the time; the fine-tuned
+model asks 95.2\% of the time on unfamiliar wording and 100\% on familiar.
+Removing the rules from the prompt (\code{schema\_only}) drops the base model to
+0\%, so the prose does something, just very little.
+
+\paragraph{Some requests are unreachable by prompting.}
+Repair items, where the request violates a rule and the model must apply the fix,
+score 1.6\% for the schema-reading base model and 92.2\% for the internalized one.
+The base model's 50.0 exact match comes almost entirely from the easy half of the
+split. The interesting claim is therefore not that weights are cheaper than
+prompts but that \emph{some rules do not work in a prompt and do work in weights}.
+
+\paragraph{Multi-call traces.}
+The strongest single-tool result is on sequences (Table~\ref{tab:multi}). The base
+model reading the schema stops early on 23.3\% of traces (95\% CI $[17.2, 29.4]$),
+issuing 2.04 calls where 2.66 are needed, and the rate grows with trace length
+(20\% of two-call traces, 32\% of four-call). A truncated sequence returns a
+confident, well-formed, incomplete answer, the failure a harness is least able to
+detect. The internalized model never truncates, at any length; its deviations go
+the other way (8 of 180 traces issue one extra call).
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& base, \full & fine-tuned, \full & fine-tuned, \none \\
+\midrule
+Multi-call exact match & 61.1 & 76.1 & \textbf{87.2} \\
+Call recall & 67.1 & 83.4 & 95.0 \\
+Stopped early & 23.3 & 1.7 & \textbf{0.0} \\
+Mean calls made / required & 2.04 / 2.66 & 2.65 / 2.66 & 2.71 / 2.66 \\
+Prompt tokens per turn & 1{,}126 & 1{,}126 & 79 \\
+\bottomrule
+\end{tabular}
+\caption{Multi-call traces (\code{test\_multi}, 180 held-out traces of two to four
+calls), round 4. Paired difference in exact match, fine-tuned \none\ minus base
+\full: $+26.1$ (95\% CI $[18.3, 33.9]$).}
+\label{tab:multi}
+\end{table}
+
+\paragraph{The internalized model can no longer read a schema.}
+Given its schema back (\full), the round-4 model falls to 55.4 and 45.1 exact
+match, below the untuned base. Every training record had no schema in context, so
+a schema-bearing prompt is one the model has never seen. An adapter trained this
+way replaces the prompted path rather than adding to it; \S\ref{sec:twotools}
+shows the effect worsens with two tools, and \S\ref{sec:limits} notes the training
+variant that would test whether one adapter can serve both.
+
+\section{What mattered: five training rounds}
+\label{sec:mattered}
+
+The single-tool model in \S\ref{sec:onetool} is the fourth of five rounds.
+Table~\ref{tab:rounds} summarizes them on the one split that never changed; the
+history is worth reporting because each round isolated a lesson the final result
+depends on.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Round & 1 & 2 & 3 & 4 & 5 \\
+\midrule
+Change & --- & phrasings $\times$4--5 & + multi-call & schedule $\times$2 & + tool 2 \\
+Training records & 4{,}428 & 4{,}444 & 6{,}322 & 6{,}322 & 15{,}900 \\
+Optimizer updates & 1{,}107 & 1{,}111 & 216 & 432 & 435 \\
+Passes over each example & 1 & 1 & 4 & 8 & 3 \\
+\midrule
+\code{test\_para} exact match & 53.5 & 69.7 & 87.3 & 93.7 & 87.3 \\
+\code{test\_para} abstention & 100.0 & 100.0 & 46.0 & 97.3 & 100.0 \\
+\code{test\_para} clarification & 100.0 & 100.0 & 4.8 & 95.2 & 100.0 \\
+\bottomrule
+\end{tabular}
+\caption{Training rounds, scored on the same 179 \code{test\_para} items, no
+schema in context. Rounds 1--2 train on an 8-bit base locally, rounds 3--4 on the
+bf16 base through a provider that packs sequences, round 5 on the bf16 base on a
+local workstation without packing (Appendix~\ref{app:rounds}).}
+\label{tab:rounds}
+\end{table}
+
+\paragraph{Phrasing variety, not corpus size, buys generalization.}
+Round 1 memorized surface forms: exact match fell from 96.9 on familiar wording to
+53.5 on unfamiliar. The failures were concentrated in enum fields, a single wrong
+field in 50 of 66 failed items, while the schema's structure and the rules held
+(rule violations 1.4\%). Round 2 changed only the number of phrasings per value,
+by four to five times, at an essentially unchanged corpus size (4{,}428 to 4{,}444
+records), and exact match rose to 69.7. Rounds 3 and 4 reached 87.3 and 93.7, but
+they changed the corpus (multi-call traces), the base weights (bf16 rather than
+8-bit) and the trainer at once, and we do not attribute those gains to phrasing.
+Round 2 is the clean comparison: the quantity to count in a tool-use corpus is
+phrasings per value, and the quantity to evaluate on is held-out phrasings, not
+held-out samples.
+
+\paragraph{Restraint is learned last, and the loss cannot see it.}
+Figure~\ref{fig:restraint} plots checkpoints from round 1. Validation loss is flat
+from iteration 1{,}600. At iteration 1{,}500 the model already makes correct calls
+on 75.2\% of the requests that need one, and fires the tool at 74.5\% of those that
+do not, never once asking for clarification. Restraint then arrives in a burst:
+97\% of all the abstention the model ever gains lands between iterations 1{,}500
+and 2{,}000, after the loss has stopped moving. Early stopping on validation loss,
+the first thing a practitioner reaches for, would have shipped a model that calls
+the tool at almost everything. The explanation is arithmetic: the loss is
+dominated by the many tokens of correct calls, and the decision \emph{not} to
+call is a short output on a minority of items. A tool-use fine-tune should be
+stopped on a restraint metric.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.78\linewidth, height=5.2cm,
+  xmin=0, xmax=4500, ymin=0, ymax=105,
+  xlabel={training iteration (round 1)}, ylabel={\% of \code{test\_iid} items},
+  axis y line*=left,
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=3,font=\small,draw=none,
+                /tikz/every even column/.append style={column sep=8pt}},
+  xtick={0,1000,2000,3000,4000},
+]
+\addplot[thick,blue,mark=*] coordinates {(1500,75.2) (2000,86.8) (3000,93.0) (4428,96.9)};
+\addlegendentry{exact match}
+\addplot[thick,red,mark=square*] coordinates {(2000,98.0) (3000,98.0) (4428,100.0)};
+\addlegendentry{abstention}
+\addplot[thick,red,dashed,forget plot] coordinates {(1500,25.5) (2000,98.0)};
+\addplot[only marks,red,mark=square*,forget plot] coordinates {(1500,25.5)};
+\addlegendimage{thick,gray}\addlegendentry{validation loss (right)}
+\end{axis}
+\begin{axis}[
+  width=0.78\linewidth, height=5.2cm,
+  xmin=0, xmax=4500, ymode=log, ymin=0.001, ymax=3,
+  axis y line*=right, axis x line=none, ylabel={validation loss},
+]
+\addplot[thick,gray,mark=o,mark size=1.3pt] coordinates {(1,1.621) (400,0.143) (800,0.102) (1200,0.041) (1600,0.007) (2000,0.009) (2400,0.003) (2800,0.002) (3200,0.005) (3600,0.004) (4000,0.003) (4428,0.003)};
+\end{axis}
+\end{tikzpicture}
+\caption{Competence and restraint on the same 180 \code{test\_iid} items across
+round-1 checkpoints, with validation loss. Loss is flat from iteration 1{,}600;
+abstention rises from 25.5\% to 98.0\% between iterations 1{,}500 and 2{,}000. The
+dashed segment has no checkpoint inside it: its endpoints are measured, the path
+between them is not.}
+\label{fig:restraint}
+\end{figure}
+
+\paragraph{A schedule too short loses restraint entirely, and the loss looks converged.}
+Round 3 moved training to a provider that packs records into 4{,}096-token
+sequences, which collapsed an epoch to about 54 optimizer updates. At 216 updates,
+round 3 had the best competence yet (87.3 on unfamiliar wording) and had lost
+restraint: abstention 46.0\%, clarification 4.8\%. Its final loss was 0.032.
+Round 4 changed only the number of epochs, doubling updates to 432, and restraint
+returned (97.3\% and 95.2\%) while competence rose again; across the interval in
+which restraint was acquired, its loss moved from 0.037 to 0.036. The corpus and
+packing are thereby ruled out as sufficient causes of the collapse; the update
+budget is. We also made restraint share a build-time assertion: round 3 had let
+restraint records fall from 12.5\% to 8.5\% of the corpus by growing everything
+else, and round 5 is built to fail if they drop below 12.5\%.
+
+\section{Two tools}
+\label{sec:twotools}
+
+Round 5 adds tool 2 beside tool 1 and asks three questions: does the second tool
+cost the first anything (C1), can the model choose between them with no schema
+in context (C2), and what does the second interface cost (C3). The corpus grew to
+15{,}900 records rather than holding its size, so that tool 1 kept its round-4
+material, and the update budget was held at round 4's (435 against 432).
+
+\subsection{C2: selection and sequencing are internalized}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& base, \full & base, \code{full\_one} & round 5, \none \\
+\midrule
+\code{test\_select} exact match & 78.3 & --- & \textbf{96.7} \\
+\code{test\_select} tool selection & 98.3 & --- & \textbf{100.0} \\
+Tool 2 exact match (iid / para) & 59.9 / 50.0 & 66.7 / 55.7 & \textbf{95.5 / 77.9} \\
+Tool 2 abstention (iid / para) & 64.6 / 55.0 & 64.6 / 55.0 & 100.0 / 100.0 \\
+Tool 2 clarification, W3 (iid / para) & 0.0 / 0.0 & 0.0 / 0.0 & 100.0 / 100.0 \\
+\code{test\_multi\_t2} exact match & --- & --- & 90.7 \\
+\code{test\_multi\_cross} exact match & --- & --- & \textbf{96.0} \\
+Stopped early (\code{\_t2} / \code{\_cross}) & --- & --- & 0.0 / 0.0 \\
+Prompt tokens & 1{,}800 & 954--957 & 66--86 \\
+\bottomrule
+\end{tabular}
+\caption{Round 5, tool 2 and selection (C2). \code{full\_one} is a perfect
+retriever: the needed tool's schema and rules and nothing else. Multi-call
+baselines were not run for the base model with two tools. 95\% CIs: tool
+selection $[100, 100]$; read-then-write exact match $[92.7, 98.7]$; tool 2 on
+unfamiliar wording $[70.8, 84.4]$.}
+\label{tab:c2}
+\end{table}
+
+Table~\ref{tab:c2} shows the model naming the right tool on all 180 requests
+built to sit on the read/write boundary (``check the brake wear'' against ``sort
+out the brakes''), with no tool described anywhere in its context, and completing
+96.0\% of traces that read with tool 1 and then write with tool 2 using arguments
+that depend on the read. W3, the rule built to collide with R3, is handled: tool-2
+clarification is 100\% on both splits, while the base model reading W3 in prose
+never once asks. Tool 2 shows tool 1's history one revision behind: its 17.6-point
+gap between familiar and unfamiliar wording is the size of tool 1's gap in round 2,
+and its phrase banks were written once where tool 1's were widened three times.
+
+\subsection{C1: did the second tool cost the first anything?}
+\label{sec:c1}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Tool 1, no schema & round 4 & round 5 & round 5, 1{,}160 updates \\
+\midrule
+\code{test\_iid} exact match & 96.9 & 98.5 & 100.0 \\
+\code{test\_para} exact match & 93.7 & 87.3 & \textbf{88.0} \\
+Abstention (iid / para) & 100.0 / 97.3 & 100.0 / 100.0 & 100.0 / 100.0 \\
+Clarification (iid / para) & 100.0 / 95.2 & 100.0 / 100.0 & 100.0 / 100.0 \\
+\code{test\_multi} exact match & 87.2 & 80.0 & \textbf{84.4} \\
+\code{test\_multi} stopped early & 0.0 & 0.0 & 0.6 \\
+Parameter leakage, any tool-1 split & 0.0 & 0.0 & 0.0 \\
+Cross-tool rule errors, \code{test\_para} & 1.4 & 0.7 & 0.0 \\
+\bottomrule
+\end{tabular}
+\caption{Interference (C1) on the unchanged tool-1 splits. The control is the
+round-5 corpus trained to round 4's exposure: eight passes over each example,
+1{,}160 updates. Paired differences, round 5 minus round 4: \code{test\_para}
+$-6.3$ (95\% CI $[-11.4, -1.5]$), \code{test\_multi} $-7.2$ ($[-13.3, -1.1]$),
+\code{test\_iid} $+1.5$ ($[-1.5, +4.7]$). Control minus round 4:
+\code{test\_para} $-5.6$ ($[-11.5, 0.0]$), \code{test\_multi} $-2.8$
+($[-8.9, +3.3]$). Control minus round 5: \code{test\_para} $+0.7$
+($[-5.0, +6.5]$), \code{test\_multi} $+4.4$ ($[+0.6, +8.3]$). Round 4's 1.4\% cross-tool rate is the metric's floor: it has
+never seen tool 2, so those are ordinary \code{region} errors that happen to match
+the other tool's trigger.}
+\label{tab:c1}
+\end{table}
+
+\paragraph{The interference the rules were built to provoke did not occur.}
+No tool-1 call on any tool-1 split carries a tool-2 parameter, and cross-tool rule
+errors (0.7\%) sit below round 4's floor. Restraint improved: abstention and
+clarification are 100\% on both tool-1 splits.
+
+\paragraph{Two things got worse, and neither is the designed mechanism.}
+On \code{test\_para}, round 5 gets 11 items wrong that round 4 got right and 2
+right that it got wrong. All eleven are an enum chosen from an unfamiliar synonym,
+never a wrong tool or a foreign parameter: eight read ``midpoint value'' as
+\code{mean} rather than \code{p50} and so also skip the 24-hour horizon R1
+requires of a percentile. On \code{test\_multi}, 13 of the 23 traces lost make
+every required call and then one or two more. All 17 over-calling traces in the
+round are additional distinct tool-1 reads; none appends a work order or repeats a
+call, so the read-then-write pattern did not bleed into tool-1 requests.
+
+\paragraph{Interference or exposure: the control.}
+Holding the update count at round 4's cut the number of passes over each tool-1
+example from eight to three, because the corpus grew 2.5-fold, and the enum
+mapping that regressed is what \S\ref{sec:mattered} found improves with exposure.
+The control trains the round-5 corpus to round 4's per-example exposure, eight
+passes or 1{,}160 updates, with everything else unchanged (Table~\ref{tab:c1},
+last column). It separates the two regressions.
+
+\emph{The multi-call regression was exposure.} The control reaches 84.4 on
+\code{test\_multi}, significantly above round 5 ($+4.4$, $[+0.6, +8.3]$) and not
+distinguishable from round 4 ($-2.8$, $[-8.9, +3.3]$).
+
+\emph{The unfamiliar-wording regression was not.} Eight passes bought tool 1
+nothing on \code{test\_para} (88.0 against round 5's 87.3, $+0.7$, $[-5.0, +6.5]$),
+while the same extra passes bought tool 2 almost thirteen points on its own
+held-out wording (77.9 to 90.7, $+12.9$, $[+6.4, +19.6]$) and tool selection rose
+to 98.3\%. Tool 1 stays 5.6 points below round 4, with an interval that reaches
+zero ($[-11.5, 0.0]$). The errors moved rather than disappeared. Exposure fixed
+the ``midpoint value'' confusion (16 of 19 such items right, against round 5's 10
+and round 4's 14), and a different one appeared: on 7 items the control reads
+``engine temperature'' as \code{engine\_c}, a metric that does not exist, where
+round 4 produced \code{coolant\_c}. The word ``engine'' appears in 338 round-4
+training records, all tool-1 reads of \code{coolant\_c}; round 5 adds 184 tool-2
+records in which it means something else (``schedule the engine oil changed'',
+action \code{oil\_change}) and 82 cross-tool traces. We read this as interference
+at the level of \emph{vocabulary} rather than \emph{rules}: no tool-1 call borrows
+a tool-2 parameter or applies a tool-2 trigger, but a word the two interfaces use
+with different referents loses its tool-1 mapping on unfamiliar phrasing. The
+evidence is correlational, and one confound remains that this control cannot
+remove: round 4 was trained by a provider that packs sequences and round 5 by a
+trainer that does not, so a round-4 retrain on the round-5 trainer is needed
+before the residual 5.6 points can be attributed to the second tool. More
+training was not free either: the control stops early on one multi-call trace (the
+first internalized model in this paper to do so), and on tool-2 multi-call traces
+5 of 150 first calls go to tool 1 carrying tool-2 arguments (\code{notify},
+\code{window}, \code{action}), against 2 of 150 for round 5.
+
+\subsection{C3: the second interface's cost, and the oracle retriever}
+\label{sec:c3}
+
+The second tool adds about 680 tokens to every request whether or not it is used:
+a tool-1 request costs 1{,}118 tokens with one schema in context and 1{,}800 with
+two, against 71 internalized. The fairest prompted competitor is not the
+everything-in-context prompt but a perfect retriever, which supplies exactly the
+needed schema (\code{full\_one}). It buys the base model between $-1.4$ and $+6.8$
+points over reading both schemas. The internalized model beats it by 43.1 points on
+\code{test\_iid}, 37.3 on \code{test\_para}, 28.8 on \code{test\_iid\_t2} and 22.1
+on \code{test\_para\_t2} (paired 95\% CIs all exclude zero; the smallest is
+$[13.0, 31.4]$), from a prompt 13 to 16 times shorter. A retriever narrows the
+context; it does not teach the model the rules, and the rules are where the base
+model loses.
+
+\subsection{Reading both schemas brings the interference back}
+
+Given both schemas back, the round-5 model collapses further than round 4 did with
+one: 26.2 and 28.9 exact match on the tool-1 splits (round 4 under \full: 55.4 and
+45.1), and it over-triggers on 38--68\% of requests it should decline. More telling
+is \emph{where} interference finally appears. Parameter leakage is 3.9\% and 2.8\%
+on the tool-1 splits under \full\ and zero under \none; \code{region} errors on
+tool-2 calls reach 12.1\% and 16.4\% under \full\ against 0.8\% and 0.7\% under
+\none. The signatures this round was built to detect appear only when the model is
+made to read the two schemas side by side. Holding both interfaces in the weights
+did not mix them; reading both from the prompt did.
+
+\section{Cost, and what prompt caching changes}
+\label{sec:cost}
+
+A schema is a static prefix, the ideal case for KV-cache reuse
+\cite{gim2024prompt}, and providers bill cached prefix tokens at around a tenth of
+the input rate. Against a warm cache the one-tool \full\ prompt costs roughly 112
+effective tokens against \none's 71, and the cost advantage falls from about
+15.7$\times$ to 1.6$\times$. On steady-state cost alone, with one tool and a warm
+cache, internalization is not obviously worth a fine-tune. Three things survive
+the objection. First, the capability results are not cost results: caching makes
+a schema cheaper, not more obeyed, and does not stop a base model truncating 23\%
+of call sequences. Second, a cache hit is a property of traffic (an exact prefix
+match inside a time window) and the first request of every window pays in full.
+Third, caching reduces the price of context, not its occupancy, and a stable
+cacheable prefix means shipping \emph{every} schema on every request: the two-tool
+prompt is 1{,}800 tokens and grows with the catalogue, while shipping only the
+relevant schema changes the prefix and defeats the cache. Internalization has no
+equivalent tension.
+
+\section{Limitations}
+\label{sec:limits}
+
+\begin{itemize}
+  \item \textbf{No fine-tuned-with-schema baseline.} Every comparison is between
+  an untuned base reading the schema and a tuned model without it, so part of the
+  gap may be fine-tuning as such rather than internalization. The direct control,
+  the same corpus trained and served \emph{with} both schemas in context, costs
+  about 7$\times$ the training compute of round 5 and is left to a later version.
+  \item \textbf{One seed, 180-item samples.} Intervals are over test items;
+  seed-to-seed variance is unmeasured. Differences of a few items are not
+  separable from it.
+  \item \textbf{Synthetic tools in one domain, two tools, one 4B model.} Surface
+  diversity comes from combinatorial phrase banks, narrower than real users;
+  whether internalization survives ten or a hundred tools, other model families or
+  sizes, or an established benchmark such as BFCL \cite{patil2025bfcl} is untested.
+  \item \textbf{Mixed evaluation platforms.} Rounds 1--4 and the base model were
+  scored on 8-bit MLX on Apple silicon, round 5 on vLLM in bf16. The round-5 side of
+  that difference is measured (within 1.5 points); MLX on Apple's Metal against
+  MLX on CUDA, the remaining platform difference between rounds 4 and 5, is not.
+  \item \textbf{Trainer changes between rounds} (Appendix~\ref{app:rounds}), most
+  importantly sequence packing in rounds 3--4 and not in round 5. This is the
+  remaining confound in C1: the 5.6-point tool-1 gap that survives matched
+  exposure cannot be assigned to the second tool until the round-4 corpus is
+  retrained on the round-5 trainer.
+  \item \textbf{Updating an internalized tool requires retraining}, where a
+  prompted schema is edited as a string; and the adapter cannot read a schema it
+  is given (\S\ref{sec:onetool}). Whether mixing schema-present records into
+  training lets one adapter serve both modes is untested.
+  \item \textbf{First-turn scoring} of single-call items is a lower bound on
+  agentic behaviour: re-running round 3's failed clarification items with one
+  recovery turn, 8 of 14 asked for the missing region.
+\end{itemize}
+
+\section{Conclusion}
+
+A tool's schema and its conditional rules can be moved from the prompt into the
+weights of a 4B model, with restraint intact, at a fifteenth of the prompt; the
+internalized model obeys rules that a schema-reading model ignores and completes
+call sequences the schema-reading model abandons. Two tools with deliberately
+colliding rules coexist in the weights without rule-level interference, which
+reappears only when the schemas are read from context. What the second tool did
+cost the first appears to be lexical: a word the two interfaces use differently.
+The practical lessons are about the training signal rather than the method: count
+phrasings per value, watch for vocabulary shared across tools, size the schedule
+by passes over each tool's examples as well as by optimizer updates, and stop
+training on restraint, never on loss.
+
+\section*{Reproducibility}
+
+All code, the corpus generator, the validators, the simulated tool backends,
+per-item score files and the scripts that produce every table and the bootstrap
+intervals are available at
+\url{https://github.com/akshay-reloaded/schema-internalization}. The tool backends are
+deterministic, so agentic traces reproduce without a live service.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+
+\section{Training rounds in detail}
+\label{app:rounds}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Round & 1 & 2 & 3 & 4 & 5 \\
+\midrule
+Base weights trained & 8-bit (MLX) & 8-bit (MLX) & bf16 & bf16 & bf16 \\
+Trainer & MLX & MLX & provider & provider & PEFT \\
+Sequence packing & no & no & yes & yes & no \\
+Effective batch & 4 rec. & 4 rec. & 8$\times$4{,}096 tok & 8$\times$4{,}096 tok & $\approx$31k tok \\
+Epochs & 1 & 1 & 4 & 8 & 3 \\
+Optimizer updates & 1{,}107 & 1{,}111 & 216 & 432 & 435 \\
+Restraint share of corpus & 12.5\% & --- & 8.5\% & 8.5\% & 13.2\% \\
+\bottomrule
+\end{tabular}
+\caption{Per-round training configuration. Rounds 1--2 trained locally with MLX
+on Apple silicon, rounds 3--4 through a hosted fine-tuning provider, round 5
+locally in PyTorch with PEFT. Round 5 bins records exactly as the provider's
+4{,}096$\times$8 packing would, so each update covers the same tokens and the
+update count matches round 4, but runs each record as its own sequence. Round 2's
+corpus was not retained, so its restraint share is not reported.}
+\end{table}
+
+Round 5 was trained on a single NVIDIA GB10 workstation (128\,GB unified memory)
+with the round-4 recipe: the same bf16 base, the same 248 LoRA modules (the
+trainer refuses any other count), the same optimizer settings and seed. Training
+is not bit-deterministic: two identical launches agree on the first update's
+loss to five decimals and differ by about $3\times10^{-4}$ from the second on.
+Losses reported by the provider in rounds 3--4 and by our trainer in round 5 use
+different reductions and are not comparable; no conclusion rests on them.
+
+\section{Evaluation engine cross-check}
+\label{app:engine}
+
+The round-5 adapter was scored twice on seven splits: merged into the bf16 base
+and served by vLLM, and applied to the 8-bit MLX base. Prompts are rendered by the
+same code with the same chat template (960 sampled prompts tokenize identically
+under both tokenizers), so the engines differ only in kernels and weight precision.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Exact match, no schema & 8-bit MLX & bf16 vLLM \\
+\midrule
+\code{test\_iid} & 99.2 & 98.5 \\
+\code{test\_para} & 85.9 & 87.3 \\
+\code{test\_iid\_t2} & 94.7 & 95.5 \\
+\code{test\_para\_t2} & 76.4 & 77.9 \\
+\code{test\_select} & 96.7 & 96.7 \\
+\code{test\_multi\_t2} & 90.0 & 90.7 \\
+\code{test\_multi\_cross} & 96.0 & 96.0 \\
+\bottomrule
+\end{tabular}
+\caption{The same round-5 adapter on two inference paths. Largest difference 1.5
+points; paired \code{test\_para} difference $+1.4$ (95\% CI $[0.0, 3.6]$).}
+\end{table}
+
+\end{document}

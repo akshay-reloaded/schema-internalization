@@ -1,0 +1,21 @@
+[memcap] physical 24.0 GB | MLX memory limit 22.8 -> 18.0 GB | cache limit 2.0 GB | headroom for macOS 6.0 GB
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 1950.84it/s]
+[load] mlx-community/Qwen3.5-4B-8bit+adapters/_sweep/ft3000 in 2s
+    test_iid/none 25/180 (0.41 it/s)
+    test_iid/none 50/180 (0.38 it/s)
+    test_iid/none 75/180 (0.40 it/s)
+    test_iid/none 100/180 (0.39 it/s)
+    test_iid/none 125/180 (0.38 it/s)
+    test_iid/none 150/180 (0.38 it/s)
+    test_iid/none 175/180 (0.38 it/s)
+[done] ft3000|test_iid|none|loop0  EM=0.9302 abstain=0.9804 balanced=0.9444 ptok=69.2 (469.7s)
+    test_para/none 25/179 (0.32 it/s)
+    test_para/none 50/179 (0.35 it/s)
+    test_para/none 75/179 (0.34 it/s)
+    test_para/none 100/179 (0.34 it/s)
+    test_para/none 125/179 (0.34 it/s)
+    test_para/none 150/179 (0.34 it/s)
+    test_para/none 175/179 (0.34 it/s)
+[done] ft3000|test_para|none|loop0  EM=0.4648 abstain=0.8378 balanced=0.5419 ptok=73.4 (524.3s)
+[write] /Users/akshayk/PycharmProjects/HarnessFT/results/summary_ft3000.json
+[memcap] eval:ft3000: peak 4.73 GB active, 4.28 GB live, 0.07 GB cached

@@ -1,0 +1,20 @@
+{
+  "ngram_n": 4,
+  "train_requests": 4444,
+  "train_unique_requests": 2355,
+  "train_unique_ngrams": 16946,
+  "splits": {
+    "test_iid": {
+      "n": 405,
+      "verbatim_in_train": 0,
+      "mean_ngram_overlap_pct": 60.1,
+      "median_ngram_overlap_pct": 66.7
+    },
+    "test_para": {
+      "n": 369,
+      "verbatim_in_train": 0,
+      "mean_ngram_overlap_pct": 10.2,
+      "median_ngram_overlap_pct": 6.2
+    }
+  }
+}

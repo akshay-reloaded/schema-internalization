@@ -1,0 +1,38 @@
+{
+  "base_multi|test_multi|full|loop5": {
+    "n": 180,
+    "n_tool": 180,
+    "n_abstain": 0,
+    "call_rate": 0.7722,
+    "call_validity": 0.7389,
+    "exact_match": 0.6111,
+    "arg_field_accuracy": 0.7451,
+    "exact_match_positive": null,
+    "exact_match_repair": null,
+    "rule_violation_rate": 0.0111,
+    "abstention_accuracy": null,
+    "over_trigger_rate": null,
+    "over_trigger_nearmiss": null,
+    "over_trigger_general": null,
+    "clarify_accuracy": null,
+    "mean_prompt_tokens": 1126.1,
+    "mean_completion_tokens": 359.7,
+    "balanced_task_score": null,
+    "n_multi": 180,
+    "multi_exact_match": 0.6111,
+    "multi_call_recall": 0.6713,
+    "multi_call_precision": 0.6663,
+    "multi_stopped_early_rate": 0.2333,
+    "multi_mean_calls_expected": 2.66,
+    "multi_mean_calls_made": 2.04,
+    "multi_exact_match_by_arity": {
+      "2": 0.6742,
+      "3": 0.5873,
+      "4": 0.4643
+    },
+    "rule_violations_by_rule": {
+      "R1": 2
+    },
+    "elapsed_s": 3207.2
+  }
+}

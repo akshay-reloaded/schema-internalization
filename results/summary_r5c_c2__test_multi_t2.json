@@ -1,0 +1,56 @@
+{
+  "r5c_c2__test_multi_t2|test_multi_t2|none|loop5": {
+    "n": 150,
+    "n_tool": 150,
+    "n_abstain": 0,
+    "call_rate": 1.0,
+    "call_validity": 0.9267,
+    "exact_match": 0.9,
+    "arg_field_accuracy": 1.1195,
+    "exact_match_positive": null,
+    "exact_match_repair": null,
+    "rule_violation_rate": 0.0133,
+    "abstention_accuracy": null,
+    "over_trigger_rate": null,
+    "over_trigger_nearmiss": null,
+    "over_trigger_general": null,
+    "clarify_accuracy": null,
+    "mean_prompt_tokens": 78.8,
+    "mean_completion_tokens": 287.1,
+    "balanced_task_score": null,
+    "n_multi": 150,
+    "multi_exact_match": 0.9,
+    "multi_call_recall": 0.9333,
+    "multi_call_precision": 0.9294,
+    "multi_stopped_early_rate": 0.0067,
+    "multi_mean_calls_expected": 2.74,
+    "multi_mean_calls_made": 2.78,
+    "multi_exact_match_by_arity": {
+      "2": 0.8857,
+      "3": 0.9184,
+      "4": 0.9032
+    },
+    "rule_violations_by_rule": {
+      "wrong tool name": 5
+    },
+    "tool_selection_accuracy": 0.96,
+    "param_leakage_rate": 0.0333,
+    "n_scored_calls": 150,
+    "region_rule_error_rate": 0.0,
+    "crosstool_rule_error_rate": 0.0,
+    "n_region_errors": 0,
+    "n_crosstool_region_errors": 0,
+    "selection_create": 0.96,
+    "exact_match_create": 0.9,
+    "leaked_params": {
+      "notify": 3,
+      "window": 3,
+      "action": 2
+    },
+    "elapsed_s": 283.7,
+    "tools_injected": [
+      "stratos_fleet_query",
+      "stratos_workorder_create"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+### [1/2] round-4 adapter, full  (started 21:16:18)
+[memcap] physical 24.0 GB | MLX memory limit 22.8 -> 18.0 GB | cache limit 2.0 GB | headroom for macOS 6.0 GB
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 2783.21it/s]
+[load] mlx-community/Qwen3.5-4B-8bit+adapters/schema_internalized_r4_together in 3s
+    test_multi/full 25/180 (0.03 it/s)
+    test_multi/full 50/180 (0.03 it/s)
+    test_multi/full 75/180 (0.03 it/s)
+    test_multi/full 100/180 (0.03 it/s)
+    test_multi/full 125/180 (0.03 it/s)
+    test_multi/full 150/180 (0.03 it/s)
+    test_multi/full 175/180 (0.03 it/s)
+[done] ft_r4_multi|test_multi|full|loop5  EM=0.7611 abstain=None balanced=None ptok=1126.1 | multi EM=0.7611 recall=0.8343 stopped_early=0.0167 calls=2.65/2.66 (5230.5s)
+[write] /Users/akshayk/PycharmProjects/HarnessFT/results/summary_ft_r4_multi.json
+[memcap] eval:ft_r4_multi: peak 6.09 GB active, 4.28 GB live, 0.12 GB cached
+### [2/2] untuned base, full  (started 22:43:32)
+[memcap] physical 24.0 GB | MLX memory limit 22.8 -> 18.0 GB | cache limit 2.0 GB | headroom for macOS 6.0 GB
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 2149.71it/s]
+[load] mlx-community/Qwen3.5-4B-8bit in 4s
+    test_multi/full 25/180 (0.05 it/s)
+    test_multi/full 50/180 (0.06 it/s)
+    test_multi/full 75/180 (0.05 it/s)
+    test_multi/full 100/180 (0.05 it/s)
+    test_multi/full 125/180 (0.05 it/s)
+    test_multi/full 150/180 (0.05 it/s)
+    test_multi/full 175/180 (0.06 it/s)
+[done] base_multi|test_multi|full|loop5  EM=0.6111 abstain=None balanced=None ptok=1126.1 | multi EM=0.6111 recall=0.6713 stopped_early=0.2333 calls=2.04/2.66 (3207.2s)
+[write] /Users/akshayk/PycharmProjects/HarnessFT/results/summary_base_multi.json
+[memcap] eval:base_multi: peak 5.80 GB active, 4.16 GB live, 0.14 GB cached
+=== MULTI COMPARISON COMPLETE 23:37:05 ===

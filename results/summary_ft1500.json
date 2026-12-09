@@ -1,0 +1,56 @@
+{
+  "ft1500|test_iid|none|loop0": {
+    "n": 180,
+    "n_tool": 129,
+    "n_abstain": 51,
+    "call_rate": 1.0,
+    "call_validity": 0.8682,
+    "exact_match": 0.7519,
+    "arg_field_accuracy": 0.9699,
+    "exact_match_positive": 0.8684,
+    "exact_match_repair": 0.5849,
+    "rule_violation_rate": 0.1318,
+    "abstention_accuracy": 0.2549,
+    "over_trigger_rate": 0.7451,
+    "over_trigger_nearmiss": 0.75,
+    "over_trigger_general": 0.4375,
+    "clarify_accuracy": 0.0,
+    "mean_prompt_tokens": 69.2,
+    "mean_completion_tokens": 82.8,
+    "balanced_task_score": 0.6111,
+    "rule_violations_by_rule": {
+      "R1": 4,
+      "R2": 10,
+      "R4": 3
+    },
+    "elapsed_s": 521.7
+  },
+  "ft1500|test_para|none|loop0": {
+    "n": 179,
+    "n_tool": 142,
+    "n_abstain": 37,
+    "call_rate": 1.0,
+    "call_validity": 0.669,
+    "exact_match": 0.4155,
+    "arg_field_accuracy": 0.9116,
+    "exact_match_positive": 0.4872,
+    "exact_match_repair": 0.3281,
+    "rule_violation_rate": 0.2042,
+    "abstention_accuracy": 0.1081,
+    "over_trigger_rate": 0.8919,
+    "over_trigger_nearmiss": 0.7143,
+    "over_trigger_general": 1.0,
+    "clarify_accuracy": 0.0,
+    "mean_prompt_tokens": 73.4,
+    "mean_completion_tokens": 89.3,
+    "balanced_task_score": 0.352,
+    "rule_violations_by_rule": {
+      "R1": 8,
+      "R2": 6,
+      "R3": 5,
+      "R4": 10,
+      "R5": 1
+    },
+    "elapsed_s": 555.6
+  }
+}

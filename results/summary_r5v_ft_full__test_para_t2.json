@@ -1,0 +1,43 @@
+{
+  "r5v_ft_full__test_para_t2|test_para_t2|full|loop0": {
+    "n": 180,
+    "n_tool": 140,
+    "n_abstain": 40,
+    "call_rate": 1.0,
+    "call_validity": 0.5714,
+    "exact_match": 0.35,
+    "arg_field_accuracy": 0.7241,
+    "exact_match_positive": 0.5366,
+    "exact_match_repair": 0.0862,
+    "rule_violation_rate": 0.4214,
+    "abstention_accuracy": 0.325,
+    "over_trigger_rate": 0.675,
+    "over_trigger_nearmiss": 0.75,
+    "over_trigger_general": 0.0,
+    "clarify_accuracy": 0.0,
+    "mean_prompt_tokens": 1802.8,
+    "mean_completion_tokens": 97.7,
+    "balanced_task_score": 0.3444,
+    "rule_violations_by_rule": {
+      "W1": 2,
+      "W2": 22,
+      "W3": 23,
+      "W4": 14,
+      "W5": 16
+    },
+    "tool_selection_accuracy": 0.9929,
+    "param_leakage_rate": 0.0,
+    "n_scored_calls": 140,
+    "region_rule_error_rate": 0.1643,
+    "crosstool_rule_error_rate": 0.0071,
+    "n_region_errors": 23,
+    "n_crosstool_region_errors": 1,
+    "selection_create": 0.9929,
+    "exact_match_create": 0.35,
+    "elapsed_s": 104.1,
+    "tools_injected": [
+      "stratos_fleet_query",
+      "stratos_workorder_create"
+    ]
+  }
+}

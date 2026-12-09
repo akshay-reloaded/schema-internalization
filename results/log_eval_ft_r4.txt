@@ -1,0 +1,14 @@
+[memcap] physical 24.0 GB | MLX memory limit 22.8 -> 18.0 GB | cache limit 2.0 GB | headroom for macOS 6.0 GB
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 1616.05it/s]
+[load] mlx-community/Qwen3.5-4B-8bit+adapters/schema_internalized_r4_together in 2s
+    test_iid/none 25/180 (0.33 it/s)
+    test_iid/none 50/180 (0.37 it/s)
+    test_iid/none 75/180 (0.39 it/s)
+    test_iid/none 100/180 (0.38 it/s)
+    test_iid/none 125/180 (0.39 it/s)
+    test_iid/none 150/180 (0.38 it/s)
+    test_iid/none 175/180 (0.37 it/s)
+[done] ft_r4|test_iid|none|loop0  EM=0.9692 abstain=1.0 balanced=0.9778 ptok=70.9 (490.0s)
+    test_iid/full 25/180 (0.20 it/s)
+    test_iid/full 50/180 (0.19 it/s)
+    test_iid/full 75/180 (0.18 it/s)

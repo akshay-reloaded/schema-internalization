@@ -1,0 +1,51 @@
+{
+  "r5c_ft_full__test_multi|test_multi|full|loop5": {
+    "n": 180,
+    "n_tool": 180,
+    "n_abstain": 0,
+    "call_rate": 1.0,
+    "call_validity": 0.9944,
+    "exact_match": 0.3944,
+    "arg_field_accuracy": 0.9172,
+    "exact_match_positive": null,
+    "exact_match_repair": null,
+    "rule_violation_rate": 0.0056,
+    "abstention_accuracy": null,
+    "over_trigger_rate": null,
+    "over_trigger_nearmiss": null,
+    "over_trigger_general": null,
+    "clarify_accuracy": null,
+    "mean_prompt_tokens": 1808.1,
+    "mean_completion_tokens": 413.2,
+    "balanced_task_score": null,
+    "n_multi": 180,
+    "multi_exact_match": 0.3944,
+    "multi_call_recall": 0.4051,
+    "multi_call_precision": 0.4079,
+    "multi_stopped_early_rate": 0.0389,
+    "multi_mean_calls_expected": 2.66,
+    "multi_mean_calls_made": 2.63,
+    "multi_exact_match_by_arity": {
+      "2": 0.4045,
+      "3": 0.3968,
+      "4": 0.3571
+    },
+    "rule_violations_by_rule": {
+      "R3": 1
+    },
+    "tool_selection_accuracy": 1.0,
+    "param_leakage_rate": 0.0,
+    "n_scored_calls": 180,
+    "region_rule_error_rate": 0.0056,
+    "crosstool_rule_error_rate": 0.0,
+    "n_region_errors": 1,
+    "n_crosstool_region_errors": 0,
+    "selection_query": 1.0,
+    "exact_match_query": 0.3944,
+    "elapsed_s": 483.5,
+    "tools_injected": [
+      "stratos_fleet_query",
+      "stratos_workorder_create"
+    ]
+  }
+}

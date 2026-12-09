@@ -1,0 +1,20 @@
+.venv/
+.idea/
+__pycache__/
+*.pyc
+adapters/
+models/
+.DS_Store
+*.bak
+*.bak[0-9]*
+*.bak_*
+*.r2bak
+nohup.out
+runs/
+*.log
+# LaTeX build products (rebuild with paper/arxiv/build.sh)
+paper/arxiv/*.aux
+paper/arxiv/*.out
+paper/arxiv/*.bbl
+paper/arxiv/*.log
+paper/arxiv/arxiv_upload.tar.gz

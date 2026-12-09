@@ -1,0 +1,158 @@
+{
+ "R4 none test_iid EM": {
+  "value": 0.9692,
+  "lo": 0.936,
+  "hi": 0.9926,
+  "n": 180
+ },
+ "R4 none test_para EM": {
+  "value": 0.9366,
+  "lo": 0.8933,
+  "hi": 0.9726,
+  "n": 179
+ },
+ "R4 none test_para abstention": {
+  "value": 0.973,
+  "lo": 0.9091,
+  "hi": 1.0,
+  "n": 179
+ },
+ "R4 none test_multi EM": {
+  "value": 0.8722,
+  "lo": 0.8222,
+  "hi": 0.9167,
+  "n": 180
+ },
+ "base full test_multi stopped early": {
+  "value": 0.2333,
+  "lo": 0.1722,
+  "hi": 0.2944,
+  "n": 180
+ },
+ "R5 none test_select EM": {
+  "value": 0.9667,
+  "lo": 0.9389,
+  "hi": 0.9889,
+  "n": 180
+ },
+ "R5 none test_select tool selection": {
+  "value": 1.0,
+  "lo": 1.0,
+  "hi": 1.0,
+  "n": 180
+ },
+ "R5 none test_iid_t2 EM": {
+  "value": 0.9545,
+  "lo": 0.9147,
+  "hi": 0.9854,
+  "n": 180
+ },
+ "R5 none test_para_t2 EM": {
+  "value": 0.7786,
+  "lo": 0.708,
+  "hi": 0.8435,
+  "n": 180
+ },
+ "R5 none test_multi_cross EM": {
+  "value": 0.96,
+  "lo": 0.9267,
+  "hi": 0.9867,
+  "n": 150
+ },
+ "R4 none vs base full, test_para EM": {
+  "diff": 0.4366,
+  "lo": 0.34750000000000003,
+  "hi": 0.5252,
+  "n": 179
+ },
+ "R4 none vs base full, test_multi EM": {
+  "diff": 0.2611,
+  "lo": 0.1834,
+  "hi": 0.3389,
+  "n": 180
+ },
+ "C1: R5 vs R4 (none), test_iid EM": {
+  "diff": 0.01540000000000008,
+  "lo": -0.014899999999999913,
+  "hi": 0.0472999999999999,
+  "n": 180
+ },
+ "C1: R5 vs R4 (none), test_para EM": {
+  "diff": -0.06340000000000001,
+  "lo": -0.11409999999999998,
+  "hi": -0.015000000000000013,
+  "n": 179
+ },
+ "C1: R5 vs R4 (none), test_multi EM": {
+  "diff": -0.07219999999999993,
+  "lo": -0.13340000000000007,
+  "hi": -0.011099999999999999,
+  "n": 180
+ },
+ "C3: R5 none vs base gold-schema, test_iid EM": {
+  "diff": 0.43080000000000007,
+  "lo": 0.3428,
+  "hi": 0.5194000000000001,
+  "n": 180
+ },
+ "C3: R5 none vs base gold-schema, test_para EM": {
+  "diff": 0.3732,
+  "lo": 0.2834,
+  "hi": 0.46,
+  "n": 179
+ },
+ "C3: R5 none vs base gold-schema, test_iid_t2 EM": {
+  "diff": 0.28780000000000006,
+  "lo": 0.20740000000000003,
+  "hi": 0.37059999999999993,
+  "n": 180
+ },
+ "C3: R5 none vs base gold-schema, test_para_t2 EM": {
+  "diff": 0.22149999999999992,
+  "lo": 0.13040000000000007,
+  "hi": 0.31350000000000006,
+  "n": 180
+ },
+ "engine: vLLM bf16 vs MLX 8-bit, test_para EM": {
+  "diff": 0.014000000000000012,
+  "lo": 0.0,
+  "hi": 0.03620000000000001,
+  "n": 179
+ },
+ "engine: vLLM bf16 vs MLX 8-bit, test_para_t2 EM": {
+  "diff": 0.01429999999999998,
+  "lo": 0.0,
+  "hi": 0.03649999999999998,
+  "n": 180
+ },
+ "control vs R4 (none), test_para EM": {
+  "diff": -0.05630000000000002,
+  "lo": -0.11480000000000001,
+  "hi": 0.0,
+  "n": 179
+ },
+ "control vs R4 (none), test_multi EM": {
+  "diff": -0.027799999999999936,
+  "lo": -0.08889999999999998,
+  "hi": 0.033299999999999996,
+  "n": 180
+ },
+ "control vs R5 (none), test_para EM": {
+  "diff": 0.007099999999999995,
+  "lo": -0.04970000000000008,
+  "hi": 0.06479999999999997,
+  "n": 179
+ },
+ "control vs R5 (none), test_multi EM": {
+  "diff": 0.044399999999999995,
+  "lo": 0.00550000000000006,
+  "hi": 0.08340000000000003,
+  "n": 180
+ },
+ "control vs R5 (none), test_para_t2 EM": {
+  "diff": 0.12850000000000006,
+  "lo": 0.06389999999999996,
+  "hi": 0.19569999999999999,
+  "n": 180
+ }
+}

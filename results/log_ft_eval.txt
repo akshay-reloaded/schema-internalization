@@ -1,0 +1,37 @@
+[memcap] physical 24.0 GB | MLX memory limit 22.8 -> 18.0 GB | cache limit 2.0 GB | headroom for macOS 6.0 GB
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 2486.25it/s]
+[load] mlx-community/Qwen3.5-4B-8bit+adapters/schema_internalized in 2s
+    test_iid/none 25/180 (0.16 it/s)
+    test_iid/none 50/180 (0.16 it/s)
+    test_iid/none 75/180 (0.17 it/s)
+    test_iid/none 100/180 (0.17 it/s)
+    test_iid/none 125/180 (0.16 it/s)
+    test_iid/none 150/180 (0.16 it/s)
+    test_iid/none 175/180 (0.15 it/s)
+[done] ft|test_iid|none|loop0  EM=0.969 abstain=1.0 balanced=0.9778 ptok=69.2 (1221.9s)
+    test_iid/full 25/180 (0.09 it/s)
+    test_iid/full 50/180 (0.08 it/s)
+    test_iid/full 75/180 (0.08 it/s)
+    test_iid/full 100/180 (0.09 it/s)
+    test_iid/full 125/180 (0.08 it/s)
+    test_iid/full 150/180 (0.08 it/s)
+    test_iid/full 175/180 (0.09 it/s)
+[done] ft|test_iid|full|loop0  EM=0.0155 abstain=1.0 balanced=0.2944 ptok=1116.2 (2062.4s)
+    test_para/none 25/179 (0.14 it/s)
+    test_para/none 50/179 (0.15 it/s)
+    test_para/none 75/179 (0.17 it/s)
+    test_para/none 100/179 (0.19 it/s)
+    test_para/none 125/179 (0.21 it/s)
+    test_para/none 150/179 (0.23 it/s)
+    test_para/none 175/179 (0.24 it/s)
+[done] ft|test_para|none|loop0  EM=0.5352 abstain=1.0 balanced=0.6313 ptok=73.4 (740.5s)
+    test_para/full 25/179 (0.21 it/s)
+    test_para/full 50/179 (0.22 it/s)
+    test_para/full 75/179 (0.21 it/s)
+    test_para/full 100/179 (0.22 it/s)
+    test_para/full 125/179 (0.22 it/s)
+    test_para/full 150/179 (0.21 it/s)
+    test_para/full 175/179 (0.21 it/s)
+[done] ft|test_para|full|loop0  EM=0.0 abstain=1.0 balanced=0.2067 ptok=1120.4 (838.6s)
+[write] /Users/akshayk/PycharmProjects/HarnessFT/results/summary_ft.json
+[memcap] eval:ft: peak 5.79 GB active, 4.28 GB live, 0.11 GB cached

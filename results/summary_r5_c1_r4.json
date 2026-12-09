@@ -1,0 +1,78 @@
+{
+  "r5_c1_r4|test_iid|none|loop0": {
+    "n": 180,
+    "n_tool": 130,
+    "n_abstain": 50,
+    "call_rate": 1.0,
+    "call_validity": 0.9846,
+    "exact_match": 0.9692,
+    "arg_field_accuracy": 0.9966,
+    "exact_match_positive": 0.973,
+    "exact_match_repair": 0.9643,
+    "rule_violation_rate": 0.0154,
+    "abstention_accuracy": 1.0,
+    "over_trigger_rate": 0.0,
+    "over_trigger_nearmiss": 0.0,
+    "over_trigger_general": 0.0,
+    "clarify_accuracy": 1.0,
+    "mean_prompt_tokens": 70.9,
+    "mean_completion_tokens": 74.5,
+    "balanced_task_score": 0.9778,
+    "rule_violations_by_rule": {
+      "R2": 1,
+      "R4": 1
+    },
+    "tool_selection_accuracy": 1.0,
+    "param_leakage_rate": 0.0,
+    "n_scored_calls": 130,
+    "region_rule_error_rate": 0.0,
+    "crosstool_rule_error_rate": 0.0,
+    "n_region_errors": 0,
+    "n_crosstool_region_errors": 0,
+    "selection_query": 1.0,
+    "exact_match_query": 0.9692,
+    "elapsed_s": 488.7,
+    "tools_injected": [
+      "stratos_fleet_query",
+      "stratos_workorder_create"
+    ]
+  },
+  "r5_c1_r4|test_para|none|loop0": {
+    "n": 179,
+    "n_tool": 142,
+    "n_abstain": 37,
+    "call_rate": 1.0,
+    "call_validity": 0.9718,
+    "exact_match": 0.9366,
+    "arg_field_accuracy": 0.9906,
+    "exact_match_positive": 0.9487,
+    "exact_match_repair": 0.9219,
+    "rule_violation_rate": 0.0211,
+    "abstention_accuracy": 0.973,
+    "over_trigger_rate": 0.027,
+    "over_trigger_nearmiss": 0.0,
+    "over_trigger_general": 0.0,
+    "clarify_accuracy": 0.9524,
+    "mean_prompt_tokens": 73.4,
+    "mean_completion_tokens": 81.0,
+    "balanced_task_score": 0.9441,
+    "rule_violations_by_rule": {
+      "R3": 2,
+      "R5": 1
+    },
+    "tool_selection_accuracy": 1.0,
+    "param_leakage_rate": 0.0,
+    "n_scored_calls": 142,
+    "region_rule_error_rate": 0.0141,
+    "crosstool_rule_error_rate": 0.0141,
+    "n_region_errors": 2,
+    "n_crosstool_region_errors": 2,
+    "selection_query": 1.0,
+    "exact_match_query": 0.9366,
+    "elapsed_s": 521.8,
+    "tools_injected": [
+      "stratos_fleet_query",
+      "stratos_workorder_create"
+    ]
+  }
+}
