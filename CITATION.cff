@@ -6,6 +6,7 @@ authors:
     family-names: Kalangade
     affiliation: Independent Researcher
     # add once registered:  orcid: "https://orcid.org/0000-0000-0000-0000"
+doi: "10.5281/zenodo.25034700"
 repository-code: "https://github.com/akshay-reloaded/schema-internalization"
 license: MIT
 preferred-citation:
@@ -16,6 +17,7 @@ preferred-citation:
       family-names: Kalangade
       affiliation: Independent Researcher
   year: 2026
+  doi: "10.5281/zenodo.25034700"
   # add after arXiv assigns an identifier:
   # identifiers:
   #   - type: other

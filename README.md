@@ -1,5 +1,7 @@
 # HarnessFT — Schema Internalization for Agentic Tool Use
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25034700.svg)](https://doi.org/10.5281/zenodo.25034700)
+
 Code, data and results for the paper **Schema Internalization: Moving Tool Definitions from the Prompt into the Weights** (Akshay Kalangade, 2026). The paper PDF is in [`paper/arxiv/main.pdf`](paper/arxiv/main.pdf); citation details are in [`CITATION.cff`](CITATION.cff).
 
 Can a tool's schema *and* its conditional invocation rules be moved out of the
