@@ -1,0 +1,34 @@
+{
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "title": "Schema Internalization: Moving Tool Definitions from the Prompt into the Weights",
+  "creators": [
+    {
+      "name": "Kalangade, Akshay",
+      "affiliation": "Independent Researcher"
+    }
+  ],
+  "description": "A tool-using language model pays for every tool on every request: its schema and the prose rules that constrain it are re-sent each turn, whatever the request. For one moderately specified tool this is 1,047 of a 1,118-token prompt. We ask whether that interface can be moved into the weights instead. We fine-tune Qwen3.5-4B with LoRA on synthetic tools whose names, vocabularies and conditional invocation rules the base model cannot know, then serve it with no tool description in context. With a 71-token prompt, the fine-tuned model reaches 93.7% exact-match calls on requests worded unlike anything in training, against 50.0% for the base model reading the full schema and rules (+43.7 points, 95% CI [34.8, 52.5]); it obeys rules the base model ignores when told them in prose, and never truncates a multi-call sequence where the schema-fed base truncates 23.3%. We score restraint separately from competence and find that restraint is learned last, inside a window invisible to the training loss, and collapses entirely when the optimizer-update budget is too small. A second tool, built with rules that collide with the first's, is internalized without rule-level interference: with no schema for either tool, the model selects the right tool on every one of 180 boundary requests and completes 96.0% of read-then-write traces. Rule-level interference appears only when both schemas are placed back in the prompt. The second tool did cost the first some accuracy on unfamiliar wording; a control at matched exposure shows that the multi-call part of the regression was under-training, while the wording part persists and coincides with a word the two tools use in different senses, which we report as probable vocabulary-level interference with one confound still open.<p>This record archives the paper (paper/arxiv/main.pdf) together with the code, data and per-item results needed to reproduce every table. Code is MIT-licensed; the paper text is CC BY 4.0.</p>",
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "keywords": [
+    "schema internalization",
+    "tool use",
+    "function calling",
+    "LoRA",
+    "fine-tuning",
+    "context distillation",
+    "agentic systems",
+    "prompt compression",
+    "Qwen3.5"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/akshay-reloaded/schema-internalization",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "language": "eng",
+  "version": "1.0"
+}
